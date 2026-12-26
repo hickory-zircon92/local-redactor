@@ -35,8 +35,8 @@
 
 已用 PyInstaller 构建 **Windows x64 免安装便携版**，不含 Python 环境依赖、无需命令行：
 
-- 分发压缩包：GitHub Release 附件 `本地脱敏工作台_v0.3.0_便携版.zip`（约 213 MB，解压后约 459 MB）  
-  <https://github.com/hickory-zircon92/local-redactor/releases/download/v0.3.0/本地脱敏工作台_v0.3.0_便携版.zip>
+- 分发压缩包：GitHub Release 附件 `local-redactor-v0.3.0-portable-win-x64.zip`（页面显示标签：本地脱敏工作台 v0.3.0 便携版；约 213 MB，解压后约 459 MB）  
+  <https://github.com/hickory-zircon92/local-redactor/releases/download/v0.3.0/local-redactor-v0.3.0-portable-win-x64.zip>
 - 入口：解压后双击文件夹里的 `本地脱敏工作台.exe`；随包附带 `使用说明_便携版.txt`。源码可从本仓库获取。
 
 便携版特征：
