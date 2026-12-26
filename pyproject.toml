@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "local-redactor"
+version = "0.3.0"
+description = "规则可控、默认离线的本地文档脱敏工具"
+requires-python = ">=3.10"
+dependencies = [
+  "presidio-analyzer==2.2.366",
+  "regex",
+  "PyYAML",
+  "python-docx",
+  "openpyxl",
+  "python-pptx",
+  "PyMuPDF",
+  "lxml",
+]
+
+[project.scripts]
+local-redactor = "redactor.cli:main"
+local-redactor-gui = "redactor.gui:main"
+
+[tool.setuptools.packages.find]
+include = ["redactor*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -p no:faulthandler"

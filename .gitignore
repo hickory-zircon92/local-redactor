@@ -1,0 +1,24 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# 运行时产物可能包含敏感信息，不要提交到版本库
+redacted_output/
+restored_output/
+mapping/
+*.mapping.json
+
+
+# 大型构建产物、下载工具与本地生成文件（Release 附件单独上传）
+packaging/dist/
+packaging/build/
+packaging/tools/
+packaging/github_repo/
+*.spec
+*.zip
+*.lnk
+工作数据/

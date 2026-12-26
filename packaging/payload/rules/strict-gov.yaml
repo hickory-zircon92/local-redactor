@@ -1,0 +1,186 @@
+# ============================================================================
+# 严格模式：政府机关内文 / 与本单位可能产生关联的信息
+# ----------------------------------------------------------------------------
+# 与 redaction.yaml 的区别：
+#   1. privacy.strict: true —— Office 文件删除全部图片/图表/嵌入对象/宏等非文字
+#      载体，Excel 公式与超链接不再保留；避免“正文脱敏了，Logo/印章/附件还在”。
+#   2. 增加间接线索规则：文号、日期、金额、网址、IP、文件标题、所有剩余数字。
+#   3. 增加内设机构、地址地点、职务称呼词典。人员、单位、项目、自定义词仍由你填写。
+#
+# 重要：这是“强匿名”取向，不是普通业务脱敏。数字/日期/金额都会变成占位符，
+# 文字可读性和数值可分析性会下降。请先用 scan 在测试副本上评估效果。
+# 规则无法证明一份文字在语义上绝对无法反推单位；外发前必须人工复核。
+# ============================================================================
+version: 1
+
+token:
+  format: "【{type}_{seq}】"
+  seq_width: 3
+
+privacy:
+  scrub_metadata: true
+  strict: true
+
+rules:
+  # ---------------- 直接标识（高优先级，整段识别） ----------------
+  - id: doc_number_gov
+    type: 文号
+    enabled: true
+    priority: 140
+    # 发文字号，如“某政发〔2026〕12号”“〔2026〕15号”。为避免漏掉前缀代字，
+    # 可能连同括号前最多 8 个汉字一并替换（宁可多遮盖，不留下代字线索）。
+    pattern: '(?:[\u4e00-\u9fff]{1,8})?[〔\[［【(（]\s*(?:19|20)\d{2}\s*[〕\]］】)）]\s*第?\s*\d{1,5}\s*号'
+    score: 0.95
+
+  - id: id_card_cn
+    type: 身份证号
+    enabled: true
+    priority: 95
+    pattern: '(?<![0-9A-Za-z])(?:[1-9]\d{5}(?:18|19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx]|[1-9]\d{7}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3})(?![0-9A-Za-z])'
+    validator: id_card_cn
+    score: 0.95
+
+  - id: uscc
+    type: 统一社会信用代码
+    enabled: true
+    priority: 92
+    pattern: '(?<![0-9A-Za-z])[0-9A-HJ-NPQRTUWXY]{18}(?![0-9A-Za-z])'
+    validator: uscc
+    score: 0.9
+
+  # ---------------- 间接线索：日期、金额、网址、标题 ----------------
+  - id: date_cn
+    type: 日期
+    enabled: true
+    priority: 90
+    # 公历阿拉伯数字日期/年月/年，以及常见中文数字日期和“x月x日”。
+    pattern: '(?<!\d)(?:(?:19|20)\d{2}\s*年(?:\s*\d{1,2}\s*月份?(?:\s*\d{1,2}\s*[日号])?)?|(?:19|20)\d{2}[-/.．]\d{1,2}[-/.．]\d{1,2}(?:日)?|\d{1,2}月\d{1,2}[日号])(?!\d)|[〇零○ＯO一二三四五六七八九]{4}年(?:[一二三四五六七八九十]{1,2}月(?:[一二三四五六七八九十]{1,3}[日号])?)?|[一二三四五六七八九十]{1,2}月[一二三四五六七八九十]{1,3}[日号]'
+    score: 0.88
+
+  - id: money_amount
+    type: 金额
+    enabled: true
+    priority: 89
+    # 阿拉伯数字金额（元/万元/亿元、￥/¥）和大写人民币金额。
+    pattern: '(?:(?:(?:人民币|RMB|CNY)[ \t]*|[¥￥][ \t]*)?\d[\d,，]*(?:\.\d+)?[ \t]*(?:万|亿|千|百)?元(?:整)?|[¥￥][ \t]*\d[\d,，]*(?:\.\d+)?(?:万|亿)?|[零壹贰叁肆伍陆柒捌玖拾佰仟万亿圆元角分整正]{3,})'
+    score: 0.86
+
+  - id: mobile_cn
+    type: 手机号
+    enabled: true
+    priority: 85
+    pattern: '(?<!\d)(?:(?:\+|00)?86[ -]?)?1[3-9]\d(?:[ -]?\d){8}(?!\d)'
+    validator: mobile_cn
+    score: 0.9
+
+  - id: url
+    type: 网址
+    enabled: true
+    priority: 84
+    pattern: '(?:https?://|www\.)[^\s，。；、）》】]+'
+    score: 0.9
+
+  - id: ipv4
+    type: IP地址
+    enabled: true
+    priority: 83
+    pattern: '(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])'
+    score: 0.8
+
+  - id: bank_card
+    type: 银行卡号
+    enabled: true
+    priority: 80
+    pattern: '(?<![0-9A-Za-z])[1-9](?:[ -]?[0-9]){15,18}(?![0-9A-Za-z])'
+    validator: bank_card
+    score: 0.8
+
+  - id: email
+    type: 邮箱
+    enabled: true
+    priority: 78
+    pattern: '(?<![A-Za-z0-9._%+\-])[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}(?![A-Za-z0-9.\-])'
+    validator: email
+    score: 0.9
+
+  - id: landline_cn
+    type: 固定电话
+    enabled: true
+    priority: 75
+    pattern: '(?<![0-9A-Za-z])(?:\(0\d{2,3}\)|0\d{2,3})[-— ]?\d{7,8}(?:-\d{1,6})?(?![0-9A-Za-z])'
+    validator: landline_cn
+    score: 0.8
+
+  # ---------------- 更广的间接线索 ----------------
+  - id: book_title
+    type: 文件名称
+    enabled: true
+    priority: 132
+    # 书名号内的政策文件、方案、项目名称等整体替换。会一并去掉书名号。
+    pattern: '《[^《》\r\n]{1,200}》'
+    score: 0.85
+
+  - id: any_number
+    type: 数字
+    enabled: true
+    priority: 40
+    # 兜底：以上规则没有覆盖的所有数字（数量、比例、编号片段、年份等）一律代号化。
+    pattern: '\d+(?:[.．]\d+)*'
+    score: 0.6
+
+dictionaries:
+  - id: project_names
+    type: 项目名称
+    enabled: true
+    priority: 125
+    file: terms/project_names.txt
+    case_sensitive: true
+    whole_word: false
+
+  - id: org_names
+    type: 单位名称
+    enabled: true
+    priority: 120
+    file: terms/org_names.txt
+    case_sensitive: true
+    whole_word: false
+
+  - id: department_names
+    type: 内设机构
+    enabled: true
+    priority: 118
+    file: terms/department_names.txt
+    case_sensitive: true
+    whole_word: false
+
+  - id: addresses
+    type: 地址地点
+    enabled: true
+    priority: 115
+    file: terms/addresses.txt
+    case_sensitive: true
+    whole_word: false
+
+  - id: person_names
+    type: 姓名
+    enabled: true
+    priority: 110
+    file: terms/person_names.txt
+    case_sensitive: true
+    whole_word: false
+
+  - id: positions
+    type: 职务称呼
+    enabled: true
+    priority: 108
+    file: terms/positions.txt
+    case_sensitive: true
+    whole_word: false
+
+  - id: custom_terms
+    type: 自定义敏感词
+    enabled: true
+    priority: 100
+    file: terms/custom_terms.txt
+    case_sensitive: true
+    whole_word: false

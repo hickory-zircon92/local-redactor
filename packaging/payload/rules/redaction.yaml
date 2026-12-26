@@ -1,0 +1,122 @@
+# ============================================================================
+# 本地脱敏规则（可直接修改；每次运行都会重新读取本文件）
+# ----------------------------------------------------------------------------
+# rules:        正则规则。priority 越大越优先；重叠时高优先级先占位，
+#               同优先级则更长匹配优先。
+# dictionaries: 词典规则。逐行一个词，适合姓名、单位、项目名称等无法靠
+#               正则可靠识别的内容；priority 默认高于内置正则。
+# validator:    可选校验器，只有通过校验的候选才会被替换。
+# type:         显示在占位符里的类别名，例如 【手机号_001】。
+# enabled:      false 可临时停用某条规则或词典。
+#
+# 修改后建议先运行：
+#   redact.cmd scan 你的文件
+# 确认各类命中数量符合预期，再执行 redact。
+# ============================================================================
+version: 1
+
+token:
+  format: "【{type}_{seq}】"
+  seq_width: 3
+
+privacy:
+  # 清除 Office/PDF 的作者、公司、标题、备注等元数据，并移除 Office 缩略图。
+  scrub_metadata: true
+
+rules:
+  - id: id_card_cn
+    type: 身份证号
+    enabled: true
+    priority: 95
+    # 18 位居民身份证号码（校验出生日期与 GB 11643 校验码），兼容 15 位一代号码。
+    pattern: '(?<![0-9A-Za-z])(?:[1-9]\d{5}(?:18|19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx]|[1-9]\d{7}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3})(?![0-9A-Za-z])'
+    validator: id_card_cn
+    score: 0.95
+
+  - id: uscc
+    type: 统一社会信用代码
+    enabled: true
+    priority: 92
+    # 18 位统一社会信用代码（GB 32100-2015），校验第 18 位校验码。
+    pattern: '(?<![0-9A-Za-z])[0-9A-HJ-NPQRTUWXY]{18}(?![0-9A-Za-z])'
+    validator: uscc
+    score: 0.9
+
+  - id: mobile_cn
+    type: 手机号
+    enabled: true
+    priority: 85
+    # 中国大陆 11 位手机号，可带 +86、0086、86 前缀；号码内部可有空格或连字符。
+    pattern: '(?<!\d)(?:(?:\+|00)?86[ -]?)?1[3-9]\d(?:[ -]?\d){8}(?!\d)'
+    validator: mobile_cn
+    score: 0.9
+
+  - id: bank_card
+    type: 银行卡号
+    enabled: true
+    priority: 80
+    # 16–19 位银行卡号，允许卡号内有空格或连字符，必须通过 Luhn 校验。
+    pattern: '(?<![0-9A-Za-z])[1-9](?:[ -]?[0-9]){15,18}(?![0-9A-Za-z])'
+    validator: bank_card
+    score: 0.8
+
+  - id: email
+    type: 邮箱
+    enabled: true
+    priority: 78
+    pattern: '(?<![A-Za-z0-9._%+\-])[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}(?![A-Za-z0-9.\-])'
+    validator: email
+    score: 0.9
+
+  - id: landline_cn
+    type: 固定电话
+    enabled: true
+    priority: 75
+    # 区号以 0 开头的国内固定电话，可带分机号。不匹配 400/800 等企业热线。
+    pattern: '(?<![0-9A-Za-z])(?:\(0\d{2,3}\)|0\d{2,3})[-— ]?\d{7,8}(?:-\d{1,6})?(?![0-9A-Za-z])'
+    validator: landline_cn
+    score: 0.8
+
+  # ---- 自定义规则模板（默认停用；按需复制修改） ----
+  # - id: my_bank_account
+  #   type: 银行账号
+  #   enabled: true
+  #   priority: 70
+  #   pattern: '(?<!\d)6222\d{12,15}(?!\d)'
+  #   # validator 可省略；可用校验器：mobile_cn、id_card_cn、bank_card、
+  #   # email、landline_cn、uscc。
+  #   score: 0.8
+
+dictionaries:
+  - id: project_names
+    type: 项目名称
+    enabled: true
+    priority: 125
+    file: terms/project_names.txt
+    case_sensitive: true
+    whole_word: false
+
+  - id: org_names
+    type: 单位名称
+    enabled: true
+    priority: 120
+    file: terms/org_names.txt
+    case_sensitive: true
+    whole_word: false
+
+  - id: person_names
+    type: 姓名
+    enabled: true
+    priority: 110
+    file: terms/person_names.txt
+    case_sensitive: true
+    whole_word: false
+
+  - id: custom_terms
+    type: 自定义敏感词
+    enabled: true
+    priority: 100
+    file: terms/custom_terms.txt
+    case_sensitive: true
+    # 英文/数字词条可开启整词匹配，避免误伤包含该片段的更长单词。
+    whole_word: false
